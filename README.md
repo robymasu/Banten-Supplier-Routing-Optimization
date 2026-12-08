@@ -23,7 +23,8 @@ py -3.12 -m streamlit run app.py
 - Penjemputan dipadatkan ke hari paling awal: semua unit yang tersedia dipakai di Senin dulu, baru Selasa,
   dan seterusnya. Biaya dihitung per trip, jadi ini tidak mengubah total biaya. Batasi "Maksimal unit"
   untuk menyebar penjemputan ke beberapa hari. Antrean bongkar di depot juga tidak dimodelkan.
-- Tujuan, berurutan: palet tertinggal paling sedikit, total biaya paling murah, jarak paling pendek.
+- Tujuan: total biaya paling murah, dengan syarat seluruh palet terangkut (jarak sebagai penentu jika biaya sama).
+  Jika armada suatu skenario tidak cukup, palet tertinggal diminimalkan lebih dulu lalu dilaporkan.
 
 Semua angka asumsi bisa diubah di web.
 
