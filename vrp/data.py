@@ -1,4 +1,4 @@
-"""Membaca Dataset SC (sheet EAS dan Kendaraan) dan kebutuhan mingguan dari logistik."""
+"""Membaca Dataset SC (data kebutuhan dan kendaraan) dan kebutuhan mingguan dari logistik."""
 from __future__ import annotations
 
 import io
@@ -63,7 +63,7 @@ def load_vehicle_types(path=DATASET) -> list[VehicleType]:
 
 
 def load_master(path=DATASET) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Sheet EAS menjadi (lokasi, material). Baris lokasi pertama selalu depot."""
+    """Sheet kebutuhan menjadi (lokasi, material). Baris lokasi pertama selalu depot."""
     raw = pd.read_excel(path, sheet_name="EAS")
     raw["Titik Lokasi"] = raw["Titik Lokasi"].astype(str).str.strip()
     raw = raw[raw["Titik Lokasi"].ne("nan")].copy()
@@ -73,7 +73,7 @@ def load_master(path=DATASET) -> tuple[pd.DataFrame, pd.DataFrame]:
     errors = []
     is_depot = raw["Titik Lokasi"].str.casefold().eq("depot")
     if is_depot.sum() != 1:
-        errors.append("Sheet EAS harus punya tepat satu baris Depot.")
+        errors.append("Data kebutuhan harus punya tepat satu baris Depot.")
     if raw[["Lat", "Long"]].isna().any().any():
         errors.append("Ada Lat/Long yang kosong atau bukan angka.")
     materials = raw[~is_depot].copy()
@@ -158,7 +158,7 @@ def read_weekly_demand(file, materials: pd.DataFrame) -> pd.DataFrame:
     known = materials.assign(key=materials["material"].str.upper())
     unknown = sorted(set(frame["Material"]) - set(known["key"]))
     if unknown:
-        raise ValueError(f"Material tidak ada di master (sheet EAS): {', '.join(unknown)}")
+        raise ValueError(f"Material tidak ada di data master: {', '.join(unknown)}")
     totals = frame.groupby("Material")["kg"].sum()
     demand = known.copy()
     demand["kg"] = demand["key"].map(totals).fillna(0.0)

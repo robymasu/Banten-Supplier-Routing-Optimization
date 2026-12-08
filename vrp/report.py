@@ -2,16 +2,17 @@
 from __future__ import annotations
 
 import io
+import json
 
 import folium
 import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from .basemap import add_basemap
 from .distance import road_path
 
 COLORS = [
-    "#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b", "#e377c2", "#17becf",
-    "#bcbd22", "#393b79", "#637939", "#8c6d31", "#843c39", "#7b4173", "#3182bd", "#e6550d",
+    "#FF4500", "#4682B4", "#E6B800", "#1F3A52", "#2F9BE8", "#FF8C5A", "#A82D00", "#9C7C00",
 ]
 
 
@@ -152,17 +153,29 @@ def excel_bytes(run: dict, name: str) -> bytes:
                         cell.number_format = "#,##0" if float(cell.value).is_integer() else "#,##0.0"
                     cell.alignment = Alignment(vertical="top")
             for cell in sheet[1]:
-                cell.fill = PatternFill("solid", fgColor="1D4E89")
+                cell.fill = PatternFill("solid", fgColor="4682B4")
                 cell.font = Font(bold=True, color="FFFFFF")
             sheet.freeze_panes = "A2"
     return buffer.getvalue()
+
+
+def embeddable(html: str) -> str:
+    """Bungkus peta untuk st.iframe.
+
+    Peta dasar vektor tidak jalan di iframe tanpa alamat (srcdoc), jadi halamannya dimuat lewat blob URL.
+    """
+    page = json.dumps(html).replace("</", "<\/")
+    return ("<!DOCTYPE html><script>"
+            f"location.replace(URL.createObjectURL(new Blob([{page}], {{type: 'text/html;charset=utf-8'}})));"
+            "</script>")
 
 
 def route_map(run: dict, trips: list[dict]) -> str:
     """Peta HTML untuk trip terpilih. Trip dengan rute sama digambar sekali (disebut di tooltip)."""
     points = {loc["name"]: (loc["lat"], loc["lon"]) for loc in run["locations"]}
     depot = run["locations"][0]["name"]
-    fmap = folium.Map(location=points[depot], zoom_start=11, control_scale=True)
+    fmap = folium.Map(location=points[depot], zoom_start=11, control_scale=True, tiles=None)
+    add_basemap(fmap)
     routes: dict[tuple, list[dict]] = {}
     for trip in trips:
         routes.setdefault(tuple(s["supplier"] for s in trip["stops"]), []).append(trip)
@@ -192,14 +205,14 @@ def route_map(run: dict, trips: list[dict]) -> str:
     for location in run["locations"][1:]:
         name = location["name"]
         folium.CircleMarker(
-            points[name], radius=11, color="#ffffff", weight=2, fill=True, fill_opacity=1,
-            fill_color="#1d4e89" if name in visited else "#9aa5b1", tooltip=name,
+            points[name], radius=11, color="#F5F5DC", weight=2, fill=True, fill_opacity=1,
+            fill_color="#1F3A52" if name in visited else "#A7B1BA", tooltip=name,
         ).add_to(fmap)
         folium.Marker(
             points[name], tooltip=name,
             icon=folium.DivIcon(
                 icon_size=(22, 22), icon_anchor=(11, 11),
-                html=f'<div style="font:700 11px/22px Arial;color:#fff;text-align:center">{name.split()[-1]}</div>',
+                html=f'<div style="font:700 11px/22px Arial;color:#F5F5DC;text-align:center">{name.split()[-1]}</div>',
             ),
         ).add_to(fmap)
     folium.Marker(points[depot], tooltip="Depot", icon=folium.Icon(color="red", icon="home")).add_to(fmap)

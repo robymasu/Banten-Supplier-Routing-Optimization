@@ -30,15 +30,46 @@ def rupiah(value) -> str:
     return "Rp " + f"{value:,.0f}".replace(",", ".")
 
 
-def cost_chart(values: list, title: str):
-    """Garis biaya per iterasi. Sumbu Y mengikuti rentang datanya (tidak mulai dari nol)."""
-    data = pd.DataFrame({"Iterasi": range(1, len(values) + 1), "Biaya (Rp)": values}).dropna()
-    chart = alt.Chart(data, title=title).mark_line().encode(
-        x=alt.X("Iterasi:Q", scale=alt.Scale(nice=False)),
-        y=alt.Y("Biaya (Rp):Q", scale=alt.Scale(zero=False), axis=alt.Axis(format=",.0f")),
-        tooltip=["Iterasi", alt.Tooltip("Biaya (Rp):Q", format=",.0f")],
+def convergence_chart(best_costs: list, averages: list | None):
+    """Biaya terbaik dan rata-rata per iterasi dalam satu grafik, dengan titik pada hasil terbaik.
+
+    Sumbu Y mengikuti rentang datanya (tidak mulai dari nol).
+    """
+    series = {"Terbaik sejauh ini": (best_costs, "#4682B4")}
+    if averages:
+        series["Rata-rata per iterasi"] = (averages, "#FF4500")
+    data = pd.DataFrame(
+        [
+            {"Iterasi": number, "Biaya (Rp)": value, "Garis": label}
+            for label, (values, _) in series.items()
+            for number, value in enumerate(values, start=1)
+        ]
+    ).dropna()
+    x = alt.X("Iterasi:Q", scale=alt.Scale(nice=False))
+    y = alt.Y(
+        "Biaya (Rp):Q", scale=alt.Scale(zero=False, padding=16),
+        axis=alt.Axis(labelExpr="replace(format(datum.value, ',.0f'), /,/g, '.')"),
     )
-    st.altair_chart(chart, width="stretch")
+    tooltip = ["Garis", "Iterasi", alt.Tooltip("Biaya (Rp):Q", format=",.0f")]
+    lines = alt.Chart(data).mark_line(strokeWidth=2).encode(
+        x=x, y=y, tooltip=tooltip,
+        color=alt.Color(
+            "Garis:N", legend=alt.Legend(title=None, orient="top"),
+            scale=alt.Scale(domain=list(series), range=[color for _, color in series.values()]),
+        ),
+    )
+
+    lowest = min(best_costs)
+    first = best_costs.index(lowest) + 1  # iterasi pertama yang mencapai biaya terbaik
+    best = alt.Chart(pd.DataFrame([{"Iterasi": first, "Biaya (Rp)": lowest, "Garis": "Hasil terbaik"}]))
+    point = best.mark_point(size=160, filled=True, color="#FFD700", stroke="#1F3A52", strokeWidth=2, opacity=1)
+    # label di kiri titik jika titiknya di paruh kanan, supaya tidak terpotong
+    left_side = first > len(best_costs) / 2
+    label = best.mark_text(
+        align="right" if left_side else "left", dx=-10 if left_side else 10, dy=-12,
+        color="#1F3A52", fontSize=13, fontWeight="bold",
+    ).encode(x=x, y=y, text=alt.value(f"Terbaik {rupiah(lowest)} (iterasi {first})"))
+    st.altair_chart(lines + point.encode(x=x, y=y, tooltip=tooltip) + label, width="stretch")
 
 
 def show_run(run: dict, key: str):
@@ -92,15 +123,7 @@ def show_run(run: dict, key: str):
     best_costs = [value % 1e10 for value in result["history"]]
     if len(best_costs) > 1:
         st.markdown("**Grafik konvergensi** (sebelum penghalus)")
-        averages = result.get("history_average")
-        left, right = st.columns(2)
-        with left:
-            cost_chart(best_costs, "Biaya terbaik sejauh ini")
-        with right:
-            if averages:
-                cost_chart(averages, "Rata-rata biaya per iterasi")
-            else:
-                st.info("Riwayat ini belum menyimpan rata-rata per iterasi.")
+        convergence_chart(best_costs, result.get("history_average"))
 
     key = f"{key}-{name}"
     st.markdown("**Peta rute**")
@@ -117,7 +140,7 @@ def show_run(run: dict, key: str):
     trips = [t for t in trips if number == "Semua" or t["trip"] == number]
     if trips:
         with st.spinner("Menggambar rute jalan (pertama kali bisa agak lama)..."):
-            st.iframe(report.route_map(run, trips), height=560)
+            st.iframe(report.embeddable(report.route_map(run, trips)), height=560)
         st.markdown("**Jadwal trip**")
         st.dataframe(report.trip_table({"trips": trips}), hide_index=True, width="stretch")
         st.markdown("**Detail material**")
@@ -202,9 +225,9 @@ def new_simulation():
         st.warning("Koordinat mencurigakan (lebih dari 100 km dari depot): " + ", ".join(far))
 
     st.subheader("1. Kebutuhan yang diangkut")
-    source = st.radio("Sumber", ["Baseline (sheet EAS)", "Upload Excel mingguan"], horizontal=True,
+    source = st.radio("Sumber", ["Baseline", "Upload Excel mingguan"], horizontal=True,
                       label_visibility="collapsed")
-    demand, token, title_default = baseline_demand(materials), "baseline", "Baseline EAS"
+    demand, token, title_default = baseline_demand(materials), "baseline", "Baseline"
     if source == "Upload Excel mingguan":
         st.download_button("Unduh template kebutuhan", demand_template(materials),
                            file_name="template_kebutuhan_mingguan.xlsx")

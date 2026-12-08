@@ -1,0 +1,25 @@
+# Sky Blue #87CEFA, Gold #FFD700, Orange Red #FF4500, Steel Blue #4682B4, Beige #F5F5DC
+# Teks memakai navy turunan Steel Blue karena palet tidak punya warna gelap.
+[theme]
+base = "light"
+primaryColor = "#FF4500"
+backgroundColor = "#FCFCF3"
+secondaryBackgroundColor = "#F5F5DC"
+textColor = "#1F3A52"
+linkColor = "#4682B4"
+borderColor = "#87CEFA"
+dataframeBorderColor = "#BFE3FB"
+dataframeHeaderBackgroundColor = "#DCF0FD"
+redColor = "#FF4500"
+orangeColor = "#FF4500"
+yellowColor = "#FFD700"
+blueColor = "#4682B4"
+greenColor = "#4682B4"
+chartCategoricalColors = ["#4682B4", "#FF4500", "#FFD700", "#87CEFA"]
+
+[theme.sidebar]
+primaryColor = "#FFD700"
+backgroundColor = "#4682B4"
+secondaryBackgroundColor = "#3A6D99"
+textColor = "#FFFFFF"
+borderColor = "#87CEFA"

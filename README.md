@@ -1,7 +1,7 @@
 # Optimasi Rute Penjemputan Bahan Baku
 
 Web simulasi untuk menyusun rute dan jadwal mingguan penjemputan bahan baku dari supplier.
-Data: `Dataset SC.xlsx`, sheet `EAS` (material per supplier) dan `Kendaraan` (armada).
+Data: `Dataset SC.xlsx` (material per supplier, dan sheet `Kendaraan` untuk armada).
 
 ## Menjalankan
 
@@ -52,5 +52,5 @@ palet antar trip. Urutan kunjungan dalam satu trip selalu dipilih yang terpendek
 - `vrp/` — mesin optimasi
 - `riwayat/` — satu folder per simulasi (hasil, kebutuhan, Excel per algoritma)
 - `cache/` — jarak dan geometri jalan dari OSRM (boleh dihapus, akan diambil ulang)
-- `Optimasi_Rute_SC_EAS.ipynb` — seluruh model dan algoritma dalam satu notebook (berdiri sendiri, salinan dari
+- `Optimasi_Rute_SC.ipynb` — seluruh model dan algoritma dalam satu notebook (berdiri sendiri, salinan dari
   `vrp/`; perubahan di salah satu tidak otomatis ikut ke yang lain). Hasilnya masuk ke `hasil_notebook/`
